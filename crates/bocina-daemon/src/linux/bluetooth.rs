@@ -169,12 +169,18 @@ impl Bluetooth {
 
     async fn legacy_power(&self, value: &str) -> Result<String> {
         let objects = self.objects().await?;
-        let adapters = adapters(&objects, self.address);
+        let waking = value == "01";
+        let adapters = adapters(&objects, self.address, waking);
         if adapters.is_empty() {
             bail!("No se encontró un adaptador Bluetooth habilitado.");
         }
         let address = self.address.to_string();
         let mut errors = Vec::new();
+        let attempt = if waking {
+            Duration::from_secs(8)
+        } else {
+            Duration::from_secs(4)
+        };
         for (adapter, host) in adapters {
             let payload = format!("{}{value}", host.to_string().replace(':', ""));
             let result = command_output(
@@ -190,7 +196,7 @@ impl Bluetooth {
                     "-n",
                     &payload,
                 ],
-                Duration::from_secs(4),
+                attempt,
             )
             .await;
             match result {
@@ -256,8 +262,9 @@ fn devices(objects: &ManagedObjects, address: Address) -> Vec<Device> {
     devices
 }
 
-fn adapters(objects: &ManagedObjects, address: Address) -> Vec<(String, Address)> {
+fn adapters(objects: &ManagedObjects, address: Address, waking: bool) -> Vec<(String, Address)> {
     let known_devices = devices(objects, address);
+    let has_pairing = known_devices.iter().any(|device| device.paired);
     let mut adapters: Vec<_> = objects
         .iter()
         .filter_map(|(path, interfaces)| {
@@ -277,6 +284,9 @@ fn adapters(objects: &ManagedObjects, address: Address) -> Vec<(String, Address)
                     .rsplit_once('/')
                     .is_some_and(|(parent, _)| parent == path.as_str())
             });
+            if waking && has_pairing && !priority.is_some_and(|index| known_devices[index].paired) {
+                return None;
+            }
             Some((priority.unwrap_or(usize::MAX), name, host))
         })
         .collect();

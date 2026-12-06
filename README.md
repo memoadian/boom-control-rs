@@ -4,8 +4,7 @@ Repositorio independiente para migrar a Rust el backend de la bocina BOOM 4 sin
 modificar la instalación Python que está funcionando.
 
 **Estado:** daemon Rust con adaptadores Linux y clientes COSMIC, GTK y terminal
-conectados por IPC. El piloto con la BOOM 4 se completó; el servicio instalado
-sigue en Python.
+conectados por IPC. Incluye instalación por usuario y reversión a Python.
 
 ## Separación del proyecto original
 
@@ -87,8 +86,8 @@ la misma ruta de socket. El applet está preparado para cargarlo desde un panel
 COSMIC; compilarlo no lo instala ni cambia la configuración del panel.
 
 Sin ruta explícita, los clientes buscan
-`$XDG_RUNTIME_DIR/boom-control-rs/control.sock`, reservado para la instalación
-Rust. Tanto el simulador como el piloto imprimen una ruta temporal que debe
+`$XDG_RUNTIME_DIR/boom-control-rs/control.sock`, donde escucha la unidad
+instalada. Tanto el simulador como el piloto imprimen una ruta temporal que debe
 indicarse con `--socket` o `BOOM_CONTROL_SOCKET`. Si no hay daemon disponible,
 los clientes muestran el error sin consultar Bluetooth, PipeWire ni el estado en
 disco por su cuenta.
@@ -142,8 +141,8 @@ El modo `--hardware DIRECCIÓN_BLUETOOTH` está reservado para una prueba piloto
 coordinada. Usa un socket temporal privado y se niega a abrir el hardware si el
 servicio Python conserva el bloqueo `daemon.lock`. Para la prueba física se
 usarán los clientes de `clients/`, evitando que los clientes instalados de
-Python intervengan mientras su servicio esté pausado. No hay unidad de systemd
-nueva. La ruta habitual para desarrollo sigue siendo `--simulate`.
+Python intervengan mientras su servicio esté pausado. La ruta habitual para
+desarrollo sigue siendo `--simulate`.
 
 Además de las pruebas aisladas, el piloto físico confirmó encendido por el
 adaptador emparejado, lectura por CPC, volumen, mute y apagado. También confirmó
@@ -151,6 +150,40 @@ el apagado por silencio con una compilación temporal configurada a 12 segundos;
 el código normal conserva los 900 segundos. Se comprobó que `logind` concedió
 ambos inhibidores. El cierre de sesión, la suspensión y el apagado real de la PC
 se verificarán durante la puesta en servicio.
+
+## Instalación y reversión
+
+Desde una sesión gráfica de COSMIC, como usuario y sin `sudo`:
+
+```sh
+cargo build --release --locked -p bocina-daemon
+cargo build --release --locked --manifest-path clients/cosmic/Cargo.toml
+/usr/bin/python3 deploy/install.py install
+```
+
+`install` toma la dirección guardada en `speaker.json`, o la indicada mediante
+`--address`. Desactiva `bocina-bateria.service` y activa `boom-control.service`.
+El menú y los applets conservan sus entradas de COSMIC. El daemon Rust usa
+el mismo historial y estado de alertas que Python. El instalador guarda una
+copia del estado y los lanzadores en
+`${XDG_STATE_HOME:-$HOME/.local/state}/boom-control-rs/migration-*/`.
+
+Para consultar el servicio y la bocina:
+
+```sh
+systemctl --user status boom-control.service
+boom-control --cli
+```
+
+Para volver a la instalación anterior:
+
+```sh
+/usr/bin/python3 deploy/install.py rollback
+```
+
+La reversión detiene Rust antes de restaurar los lanzadores y el estado de
+activación del servicio Python. El historial compartido conserva las lecturas
+realizadas durante la migración.
 
 ## Verificación de la referencia
 

@@ -18,31 +18,37 @@ use tokio::sync::Notify;
 use tokio::task::JoinSet;
 use tokio::time::timeout;
 
-const USAGE: &str = "Uso: bocina-daemon --simulate | --hardware AA:BB:CC:DD:EE:FF";
+const USAGE: &str =
+    "Uso: bocina-daemon --simulate | --hardware DIRECCIÓN | --service DIRECCIÓN DIRECTORIO_ESTADO";
 const MAX_REQUEST_BYTES: u64 = 16 * 1024;
 const MAX_CONNECTIONS: usize = 16;
 const IO_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<()> {
-    let mut arguments = std::env::args_os().skip(1);
-    let mode = arguments.next();
-    match (
-        mode.as_deref().and_then(|mode| mode.to_str()),
-        arguments.next(),
-        arguments.next(),
-    ) {
-        (Some("--help" | "-h"), None, None) => {
+    let arguments: Vec<_> = std::env::args_os().skip(1).collect();
+    let address = |address: &std::ffi::OsStr| {
+        address
+            .to_str()
+            .context("Dirección Bluetooth inválida.")?
+            .parse()
+            .context("Dirección Bluetooth inválida.")
+    };
+    match arguments.as_slice() {
+        [mode] if mode == "--help" || mode == "-h" => {
             println!("{USAGE}");
             Ok(())
         }
-        (Some("--simulate"), None, None) => run_simulation().await,
-        (Some("--hardware"), Some(address), None) => {
-            let address = address
-                .to_str()
-                .context("Dirección Bluetooth inválida.")?
-                .parse()?;
-            linux::run(address).await
+        [mode] if mode == "--simulate" => run_simulation().await,
+        [mode, device] if mode == "--hardware" => {
+            linux::run(address(device)?, linux::Mode::Pilot).await
+        }
+        [mode, device, state_dir] if mode == "--service" => {
+            let state_dir = std::path::PathBuf::from(state_dir);
+            if !state_dir.is_absolute() {
+                bail!("El directorio de estado debe ser absoluto.");
+            }
+            linux::run(address(device)?, linux::Mode::Service(state_dir)).await
         }
         _ => bail!("{USAGE}"),
     }

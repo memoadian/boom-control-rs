@@ -100,7 +100,7 @@ fn bluez_selection_prefers_the_connected_adapter_and_keeps_battery_for_that_devi
         );
     }
     assert_eq!(devices(&objects, address)[0].battery, Some(54));
-    assert_eq!(adapters(&objects, address)[0].0, "hci1");
+    assert_eq!(adapters(&objects, address, false)[0].0, "hci1");
     let path: OwnedObjectPath = "/org/bluez/hci1/dev_02_00_00_00_00_01".try_into().unwrap();
     let (name, disconnected) = property("Connected".into(), Variant::from(false));
     objects
@@ -109,5 +109,7 @@ fn bluez_selection_prefers_the_connected_adapter_and_keeps_battery_for_that_devi
         .get_mut("org.bluez.Device1")
         .unwrap()
         .insert(name, disconnected);
-    assert_eq!(adapters(&objects, address)[0].0, "hci1");
+    let waking = adapters(&objects, address, true);
+    assert_eq!(waking.len(), 1);
+    assert_eq!(waking[0].0, "hci1");
 }

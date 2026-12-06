@@ -31,5 +31,6 @@ y energía, sin volver a muestrear. `open-window` devuelve el acuse sin abrir GT
 Los eventos de sesión y el temporizador de silencio no se ejecutan en el
 simulador. El modo piloto usa otro socket temporal. El nuevo applet abre GTK
 desde el cliente con el mismo socket, por lo que el modo piloto no ejecuta el
-comando heredado `open-window`. El servicio Python conserva el socket de
-producción.
+comando heredado `open-window`. La unidad Rust instalada escucha en
+`$XDG_RUNTIME_DIR/boom-control-rs/control.sock`; la instalación Python conserva
+su propio socket para la reversión.

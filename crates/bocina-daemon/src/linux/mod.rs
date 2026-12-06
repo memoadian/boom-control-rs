@@ -2,6 +2,7 @@ mod audio;
 mod bluetooth;
 mod gate;
 mod login;
+mod socket;
 mod store;
 
 use std::fs::{self, File, OpenOptions};
@@ -16,7 +17,7 @@ use bluer::Address;
 use bocina_core::battery::estimate_minutes_to_full;
 use bocina_core::power::PowerOffBudget;
 use bocina_core::state::Alert;
-use bocina_core::{AudioState, Command, HistoryPoint, PowerAction, Status};
+use bocina_core::{AudioState, Command, HistoryPoint, PowerAction, SERVICE_SOCKET, Status};
 use chrono::{Local, Timelike};
 use serde_json::{Value, json};
 use tokio::process::Command as Process;
@@ -29,9 +30,15 @@ use zbus::{Connection, Proxy};
 use crate::{error_reply, serve, temporary_listener};
 use bluetooth::Bluetooth;
 use gate::OperationGate;
+use socket::SocketPath;
 use store::Store;
 
-pub async fn run(address: Address) -> Result<()> {
+pub enum Mode {
+    Pilot,
+    Service(PathBuf),
+}
+
+pub async fn run(address: Address, mode: Mode) -> Result<()> {
     let runtime = logind_runtime_directory()?;
     // Acquire the same flock as Python before contacting BlueZ or PipeWire.
     let _lock = hardware_lock(&runtime.join("bocina-bateria"))?;
@@ -39,7 +46,10 @@ pub async fn run(address: Address) -> Result<()> {
     let mut terminate = signal(SignalKind::terminate())?;
     let bus = timeout(Duration::from_secs(3), Connection::system()).await??;
     let session = timeout(Duration::from_secs(3), login::find_session(&bus)).await??;
-    let store = Store::open(pilot_state_directory()?)?;
+    let store = Store::open(match &mode {
+        Mode::Pilot => pilot_state_directory()?,
+        Mode::Service(state_dir) => state_dir.clone(),
+    })?;
     let hardware = Arc::new(Hardware {
         address: address.to_string(),
         bluetooth: Bluetooth::new(bus.clone(), address),
@@ -47,14 +57,24 @@ pub async fn run(address: Address) -> Result<()> {
         store: Arc::new(AsyncMutex::new(store)),
         cached: Mutex::new(None),
     });
-    let (socket_dir, listener) = temporary_listener("boom-hw-")?;
-    println!(
-        "{}",
-        socket_dir
-            .path()
-            .join("bocina-bateria/control.sock")
-            .display()
-    );
+    let (_service_socket, _pilot_directory, listener) = match mode {
+        Mode::Pilot => {
+            let (directory, listener) = temporary_listener("boom-hw-")?;
+            println!(
+                "{}",
+                directory
+                    .path()
+                    .join("bocina-bateria/control.sock")
+                    .display()
+            );
+            (None, Some(directory), listener)
+        }
+        Mode::Service(_) => {
+            let (socket, listener) = SocketPath::bind(runtime.join(SERVICE_SOCKET)).await?;
+            println!("{}", socket.path().display());
+            (Some(socket), None, listener)
+        }
+    };
 
     let mut tasks = JoinSet::new();
     let session_hardware = hardware.clone();
@@ -349,20 +369,38 @@ impl Hardware {
         {
             return audio::set_default(&sink).await;
         }
-        let adapter = self.bluetooth.power_on().await?;
-        eprintln!("Encendido BLE confirmado por {adapter}; esperando la salida de audio.");
-        if let Ok(result) = timeout(Duration::from_secs(8), self.wait_for_audio()).await {
-            return result;
+        // A recent shutdown can briefly prevent BLE from responding or delay
+        // A2DP after an acknowledgement. Retry both cases under the caller's deadline.
+        let mut errors = Vec::new();
+        for attempt in 0..2 {
+            if attempt > 0 {
+                sleep(Duration::from_secs(1)).await;
+                if let Ok(audio) = audio::speaker_state(&self.address).await
+                    && let Some(sink) = audio.sink
+                {
+                    return audio::set_default(&sink).await;
+                }
+            }
+            match self.bluetooth.power_on().await {
+                Ok(adapter) => {
+                    eprintln!(
+                        "Encendido BLE confirmado por {adapter}; esperando la salida de audio."
+                    );
+                    if let Ok(result) = timeout(Duration::from_secs(6), self.wait_for_audio()).await
+                    {
+                        return result;
+                    }
+                    errors.push(format!(
+                        "{adapter} confirmó BLE, pero el audio no reconectó"
+                    ));
+                }
+                Err(error) => {
+                    eprintln!("No se confirmó el encendido BLE: {error:#}");
+                    errors.push(format!("{error:#}"));
+                }
+            }
         }
-        // A BLE acknowledgement can arrive while the speaker is still finishing
-        // a recent power-off. Retry once if it did not actually reconnect.
-        let adapter = self.bluetooth.power_on().await.context(
-            "El primer encendido BLE fue confirmado, pero la salida de audio no apareció",
-        )?;
-        eprintln!("Reintento de encendido BLE confirmado por {adapter}.");
-        timeout(Duration::from_secs(8), self.wait_for_audio())
-            .await
-            .context("El encendido BLE se confirmó, pero la bocina no reconectó el audio.")?
+        bail!("No se pudo encender la bocina: {}", errors.join("; "))
     }
 
     async fn wait_for_audio(&self) -> Result<()> {

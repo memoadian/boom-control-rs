@@ -9,6 +9,8 @@ pub mod state;
 use chrono::NaiveDateTime;
 use serde::{Deserialize, Deserializer, Serialize};
 
+pub const SERVICE_SOCKET: &str = "boom-control-rs/control.sock";
+
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(tag = "command", rename_all = "snake_case")]
 pub enum Command {

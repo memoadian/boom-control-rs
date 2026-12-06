@@ -4,6 +4,8 @@
 import argparse
 import json
 import math
+from pathlib import Path
+import subprocess
 import sys
 import time
 
@@ -36,6 +38,7 @@ def build_parser():
     commands.add_parser("volume").add_argument("percent", type=int)
     commands.add_parser("mute").add_argument("value", choices=("on", "off", "toggle"))
     commands.add_parser("power").add_argument("action", choices=("on", "off"))
+    commands.add_parser("open-window", help="Abre la ventana GTK en el mismo socket.")
     return parser
 
 
@@ -85,6 +88,20 @@ def main():
     except DaemonError as exc:
         emit_error(exc, args.json or args.api)
         return 1
+    if command == "open-window":
+        if args.json or args.api:
+            launch = [str(Path(__file__).resolve()), "--socket", str(client.path)]
+            if args.address:
+                launch.extend(("--address", args.address))
+            try:
+                subprocess.Popen(launch, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            except OSError as exc:
+                emit_error(exc, True)
+                return 1
+            print('{"ok":true}')
+            return 0
+        from window import run_gui
+        return run_gui(client, args)
     if args.cli or args.json or args.api or args.watch is not None or args.command:
         return run_cli(client, args, command)
     from window import run_gui

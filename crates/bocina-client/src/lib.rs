@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
-use bocina_core::{Command, PowerAction, Status};
+use bocina_core::{Command, PowerAction, SERVICE_SOCKET, Status};
 use serde_json::Value;
 
 const MAX_RESPONSE_BYTES: u64 = 4 * 1024 * 1024;
@@ -24,7 +24,7 @@ impl Client {
                     .filter(|path| !path.is_empty())
                     .context("No hay una ruta de socket. Define BOOM_CONTROL_SOCKET.")?,
             )
-            .join("boom-control-rs/control.sock"),
+            .join(SERVICE_SOCKET),
         };
         Self::at(socket)
     }

@@ -1,0 +1,17 @@
+[Unit]
+Description=Control de la bocina BOOM en Rust
+Wants=pipewire-pulse.service
+After=cosmic-session.target pipewire-pulse.service
+PartOf=cosmic-session.target
+
+[Service]
+Type=exec
+ExecStart=@DAEMON@ --service @ADDRESS@ @STATE_DIR@
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+KillMode=mixed
+UMask=0077
+
+[Install]
+WantedBy=graphical-session.target

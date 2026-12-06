@@ -1,22 +1,25 @@
 # Alcance
 
-Este es el repositorio de migración de Batería de bocina a Rust. El proyecto
-original en `/home/memoadian/apps/bocina-bateria` permanece en producción.
+Este es el repositorio de Batería de bocina en Rust. La instalación usa
+`boom-control.service`. El proyecto Python original en
+`/home/memoadian/apps/bocina-bateria` se conserva para la reversión.
 
 ## Separación obligatoria
 
 - No editar, mover ni instalar sobre el proyecto original como parte de esta
   migración sin autorización explícita.
-- No cambiar ni reiniciar `bocina-bateria.service`, los lanzadores de
-  `~/.local/bin`, los applets instalados o la configuración de COSMIC.
+- No cambiar ni reiniciar los servicios instalados, los lanzadores de
+  `~/.local/bin`, el applet o la configuración de COSMIC fuera de una
+  intervención autorizada. Para el cambio de backend y la reversión se usa
+  `deploy/install.py`.
 - `reference/original/` es un snapshot de referencia. No modificarlo para
   desarrollar el backend nuevo. Una actualización del snapshot debe ser
   explícita y regenerar `reference/SHA256SUMS`.
 - No ejecutar los instaladores, lanzadores, daemon o applet de la referencia:
   todavía apuntan a los recursos habituales de producción.
 - No ejecutar dos propietarios del hardware. Las pruebas iniciales deben usar
-  simulación, socket privado separado y datos temporales, nunca el socket ni
-  el directorio de estado de producción.
+  simulación, socket privado separado y datos temporales. El servicio instalado
+  comparte historial y alertas con el backend de reversión.
 - Coordinar cualquier prueba física de Bluetooth, cierre de sesión, suspensión
   o apagado con el usuario antes de ejecutarla.
 - No configurar un remoto ni publicar sin conocer el destino autorizado.
