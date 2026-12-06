@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
-use bocina_core::audio::{OutputLevel, SilenceTimer, output_activity, pcm_peak};
+use bocina_core::audio::{IDLE_TIMEOUT, OutputLevel, SilenceTimer, output_activity, pcm_peak};
 use bocina_core::{AudioState, MuteAction, PowerAction};
 use serde::Deserialize;
 use tokio::io::AsyncReadExt;
@@ -239,6 +239,7 @@ pub async fn monitor(hardware: Arc<Hardware>) {
                     peak: sink.monitor().and_then(|name| captures.get(name)).and_then(|capture| capture.read_level(now)),
                 }).collect::<Vec<_>>();
                 if timer.lock().unwrap().observe(output_activity(snapshot_ok, levels), connected, now) && actions.is_empty() {
+                    eprintln!("{} segundos sin sonido en la PC; solicitando apagado.", IDLE_TIMEOUT.as_secs());
                     let timer = timer.clone();
                     let hardware = hardware.clone();
                     actions.spawn(async move {

@@ -66,7 +66,8 @@ fn bluez_selection_prefers_the_connected_adapter_and_keeps_battery_for_that_devi
     let property = |name, value| (name, OwnedVariant::try_from(value).unwrap());
     let address: Address = "02:00:00:00:00:01".parse().unwrap();
     let mut objects = ManagedObjects::new();
-    for (index, connected, percentage) in [(0, false, 50_u8), (1, true, 54_u8)] {
+    for (index, connected, paired, percentage) in [(0, false, false, 50_u8), (1, true, true, 54_u8)]
+    {
         let adapter = format!("/org/bluez/hci{index}");
         let device = format!("{adapter}/dev_02_00_00_00_00_01");
         let host = format!("02:00:00:00:01:0{index}");
@@ -88,6 +89,7 @@ fn bluez_selection_prefers_the_connected_adapter_and_keeps_battery_for_that_devi
                     HashMap::from([
                         property("Address".into(), Variant::from(address.to_string())),
                         property("Connected".into(), Variant::from(connected)),
+                        property("Bonded".into(), Variant::from(paired)),
                     ]),
                 ),
                 (
@@ -98,5 +100,14 @@ fn bluez_selection_prefers_the_connected_adapter_and_keeps_battery_for_that_devi
         );
     }
     assert_eq!(devices(&objects, address)[0].battery, Some(54));
+    assert_eq!(adapters(&objects, address)[0].0, "hci1");
+    let path: OwnedObjectPath = "/org/bluez/hci1/dev_02_00_00_00_00_01".try_into().unwrap();
+    let (name, disconnected) = property("Connected".into(), Variant::from(false));
+    objects
+        .get_mut(&path)
+        .unwrap()
+        .get_mut("org.bluez.Device1")
+        .unwrap()
+        .insert(name, disconnected);
     assert_eq!(adapters(&objects, address)[0].0, "hci1");
 }

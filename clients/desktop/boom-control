@@ -1,0 +1,98 @@
+#!/usr/bin/python3
+"""GTK launcher and command-line client for BOOM Control."""
+
+import argparse
+import json
+import math
+import sys
+import time
+
+from client import Client, DaemonError, Status
+
+
+def parse_time(text):
+    value = float(text)
+    if not math.isfinite(value) or value <= 0:
+        raise argparse.ArgumentTypeError("Indica un número de segundos mayor que cero.")
+    return value
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(description="Consulta y controla la bocina mediante el daemon BOOM.")
+    parser.add_argument("--socket", help="Ruta absoluta del socket de BOOM.")
+    parser.add_argument("--address", help="Limita la orden a esta dirección Bluetooth.")
+    parser.add_argument("--timeout", type=parse_time, help="Tiempo máximo de respuesta del daemon.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--cli", action="store_true", help="Muestra la lectura en la terminal.")
+    mode.add_argument("--json", action="store_true", help="Imprime la respuesta JSON.")
+    mode.add_argument("--api", action="store_true", help="Ejecuta un comando y devuelve JSON.")
+    parser.add_argument("--watch", type=parse_time, help="Repite status cada N segundos.")
+    parser.add_argument("--interval", type=int, default=60, help="Intervalo de GTK; 0 lo desactiva.")
+    commands = parser.add_subparsers(dest="command")
+    commands.add_parser("ping")
+    commands.add_parser("status")
+    commands.add_parser("refresh")
+    commands.add_parser("history", help="Muestra el historial de siete días que devuelve el daemon.")
+    commands.add_parser("volume").add_argument("percent", type=int)
+    commands.add_parser("mute").add_argument("value", choices=("on", "off", "toggle"))
+    commands.add_parser("power").add_argument("action", choices=("on", "off"))
+    return parser
+
+
+def emit_error(error, json_mode):
+    if json_mode:
+        print(json.dumps({"ok": False, "error": str(error)}, ensure_ascii=False), flush=True)
+    else:
+        print(f"Error: {error}", file=sys.stderr, flush=True)
+
+
+def run_cli(client, args, command):
+    json_mode = args.json or args.api or command not in ("status", "refresh")
+    parameters = {}
+    if args.address and command != "ping":
+        parameters["address"] = args.address
+    if command in ("power", "mute", "volume"):
+        field = {"power": "action", "mute": "value", "volume": "percent"}[command]
+        parameters[field] = getattr(args, field)
+    request = "status" if command == "history" else command
+    while True:
+        try:
+            reply = client.request(request, timeout=args.timeout, **parameters)
+            if command == "history":
+                reply = {"ok": True, "history": reply.get("history", [])}
+            if json_mode:
+                print(json.dumps(reply, ensure_ascii=False), flush=True)
+            else:
+                status = Status.from_reply(reply)
+                print(f"{status.device}: {status.percentage}% · actualizado {status.read_at:%H:%M}", flush=True)
+            if args.watch is None:
+                return 0
+        except DaemonError as exc:
+            emit_error(exc, json_mode)
+            if args.watch is None:
+                return 1
+        time.sleep(args.watch)
+
+
+def main():
+    parser = build_parser()
+    args = parser.parse_args()
+    command = args.command or "status"
+    if args.watch is not None and command != "status":
+        parser.error("--watch solo se aplica a status.")
+    try:
+        client = Client(args.socket)
+    except DaemonError as exc:
+        emit_error(exc, args.json or args.api)
+        return 1
+    if args.cli or args.json or args.api or args.watch is not None or args.command:
+        return run_cli(client, args, command)
+    from window import run_gui
+    return run_gui(client, args)
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except KeyboardInterrupt:
+        raise SystemExit(130) from None

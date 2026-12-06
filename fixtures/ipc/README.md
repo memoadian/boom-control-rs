@@ -29,6 +29,7 @@ temporal de permisos `0600` y solo admite la dirección ficticia del ejemplo.
 `status` y `refresh` devuelven los datos de prueba con el estado actual de audio
 y energía, sin volver a muestrear. `open-window` devuelve el acuse sin abrir GTK.
 Los eventos de sesión y el temporizador de silencio no se ejecutan en el
-simulador. El modo piloto usa otro socket temporal y devuelve error en
-`open-window` hasta que se migren los clientes. El servicio Python conserva
-el socket de producción.
+simulador. El modo piloto usa otro socket temporal. El nuevo applet abre GTK
+desde el cliente con el mismo socket, por lo que el modo piloto no ejecuta el
+comando heredado `open-window`. El servicio Python conserva el socket de
+producción.

@@ -1,0 +1,25 @@
+[package]
+name = "boom-control-applet"
+version = "0.1.0"
+edition = "2024"
+license = "MPL-2.0"
+description = "COSMIC panel applet for an Ultimate Ears speaker battery"
+
+[dependencies]
+bocina-client = { path = "../../crates/bocina-client" }
+bocina-core = { path = "../../crates/bocina-core" }
+libcosmic = { git = "https://github.com/pop-os/libcosmic", rev = "59bebbdffeb8ed4abd3f2577c099745b9a2f2c37", default-features = false, features = [
+    "applet",
+    "applet-token",
+    "dbus-config",
+    "multi-window",
+    "tokio",
+    "wayland",
+    "winit",
+] }
+tokio = { version = "1", features = ["process", "rt", "time"] }
+
+[profile.release]
+opt-level = 2
+lto = "thin"
+strip = true

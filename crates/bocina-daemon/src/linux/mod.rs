@@ -215,7 +215,7 @@ impl Hardware {
             }
             Command::Shutdown => Ok(json!({"ok": true})),
             Command::OpenWindow => {
-                bail!("La ventana gráfica se conectará en la etapa de clientes.")
+                bail!("Abre el panel con el lanzador GTK boom-control.")
             }
         }
     }
@@ -349,7 +349,23 @@ impl Hardware {
         {
             return audio::set_default(&sink).await;
         }
-        self.bluetooth.power_on().await?;
+        let adapter = self.bluetooth.power_on().await?;
+        eprintln!("Encendido BLE confirmado por {adapter}; esperando la salida de audio.");
+        if let Ok(result) = timeout(Duration::from_secs(8), self.wait_for_audio()).await {
+            return result;
+        }
+        // A BLE acknowledgement can arrive while the speaker is still finishing
+        // a recent power-off. Retry once if it did not actually reconnect.
+        let adapter = self.bluetooth.power_on().await.context(
+            "El primer encendido BLE fue confirmado, pero la salida de audio no apareció",
+        )?;
+        eprintln!("Reintento de encendido BLE confirmado por {adapter}.");
+        timeout(Duration::from_secs(8), self.wait_for_audio())
+            .await
+            .context("El encendido BLE se confirmó, pero la bocina no reconectó el audio.")?
+    }
+
+    async fn wait_for_audio(&self) -> Result<()> {
         loop {
             if let Ok(audio) = audio::speaker_state(&self.address).await
                 && let Some(sink) = audio.sink

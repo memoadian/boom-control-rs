@@ -5,6 +5,8 @@ use std::path::PathBuf;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::time::{Duration, Instant};
 
+use bocina_client::Client;
+use bocina_core::{Command as Request, PowerAction};
 use serde_json::{Value, json};
 
 struct Simulator {
@@ -186,4 +188,27 @@ fn instances_use_separate_private_sockets_and_cleanup_on_shutdown() {
     assert!(first.wait_for_exit().unwrap().success());
     assert!(!runtime.exists());
     assert_eq!(second.request(json!({"command": "ping"}))["ok"], true);
+}
+
+#[test]
+fn the_shared_cosmic_client_uses_typed_ipc_end_to_end() {
+    let simulator = Simulator::start();
+    let client = Client::at(simulator.socket.clone()).unwrap();
+    let initial = client.status(false).unwrap();
+    assert_eq!(initial.percentage, 64);
+    let reply = client
+        .request(&Request::Volume {
+            percent: 48,
+            address: Some(initial.address.clone()),
+        })
+        .unwrap();
+    assert_eq!(reply["audio"]["volume"], 48);
+    let reply = client
+        .request(&Request::Power {
+            action: PowerAction::Off,
+            address: Some(initial.address),
+        })
+        .unwrap();
+    assert_eq!(reply["action"], "off");
+    assert!(!client.status(true).unwrap().powered_on);
 }

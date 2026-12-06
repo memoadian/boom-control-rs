@@ -25,6 +25,7 @@ pub struct Bluetooth {
 pub struct Device {
     path: OwnedObjectPath,
     pub connected: bool,
+    paired: bool,
     pub name: String,
     battery: Option<u8>,
 }
@@ -140,7 +141,7 @@ impl Bluetooth {
         Ok(Cpc::new(stream))
     }
 
-    pub async fn power_on(&self) -> Result<()> {
+    pub async fn power_on(&self) -> Result<String> {
         self.legacy_power("01").await
     }
 
@@ -155,7 +156,7 @@ impl Bluetooth {
         // Leave room for BLE fallback inside the caller's shared deadline.
         match timeout(remaining.mul_f32(0.75), attempt_cpc).await {
             Ok(Ok(())) => Ok(()),
-            result => self.legacy_power("02").await.with_context(|| {
+            result => self.legacy_power("02").await.map(|_| ()).with_context(|| {
                 let reason = match result {
                     Ok(Err(error)) => error.to_string(),
                     Err(_) => "se agotó el tiempo de CPC".into(),
@@ -166,15 +167,15 @@ impl Bluetooth {
         }
     }
 
-    async fn legacy_power(&self, value: &str) -> Result<()> {
+    async fn legacy_power(&self, value: &str) -> Result<String> {
         let objects = self.objects().await?;
-        let mut adapters = adapters(&objects, self.address);
+        let adapters = adapters(&objects, self.address);
         if adapters.is_empty() {
             bail!("No se encontró un adaptador Bluetooth habilitado.");
         }
         let address = self.address.to_string();
-        let mut last_error = None;
-        for (adapter, host) in adapters.drain(..) {
+        let mut errors = Vec::new();
+        for (adapter, host) in adapters {
             let payload = format!("{}{value}", host.to_string().replace(':', ""));
             let result = command_output(
                 "gatttool",
@@ -193,12 +194,17 @@ impl Bluetooth {
             )
             .await;
             match result {
-                Ok(output) if output.to_ascii_lowercase().contains("successfully") => return Ok(()),
-                Ok(_) => last_error = Some(anyhow!("{adapter}: no confirmó la escritura BLE")),
-                Err(error) => last_error = Some(error.context(adapter)),
+                Ok(output) if output.to_ascii_lowercase().contains("successfully") => {
+                    return Ok(adapter);
+                }
+                Ok(_) => errors.push(format!("{adapter}: no confirmó la escritura BLE")),
+                Err(error) => errors.push(format!("{adapter}: {error:#}")),
             }
         }
-        Err(last_error.context("No se pudo enviar la orden BLE.")?)
+        Err(anyhow!(
+            "No se pudo enviar la orden BLE: {}",
+            errors.join("; ")
+        ))
     }
 }
 
@@ -223,12 +229,19 @@ fn devices(objects: &ManagedObjects, address: Address) -> Vec<Device> {
                 .get("Connected")
                 .and_then(|value| bool::try_from(value).ok())
                 .unwrap_or(false);
+            let paired = ["Bonded", "Paired"].into_iter().any(|property| {
+                device
+                    .get(property)
+                    .and_then(|value| bool::try_from(value).ok())
+                    == Some(true)
+            });
             let battery = interfaces.get("org.bluez.Battery1").and_then(|info| {
                 decode_battery_percentage(&[u8::try_from(info.get("Percentage")?).ok()?])
             });
             Some(Device {
                 path: path.clone(),
                 connected,
+                paired,
                 name,
                 battery,
             })
@@ -237,6 +250,7 @@ fn devices(objects: &ManagedObjects, address: Address) -> Vec<Device> {
     devices.sort_by(|a, b| {
         b.connected
             .cmp(&a.connected)
+            .then_with(|| b.paired.cmp(&a.paired))
             .then_with(|| a.path.cmp(&b.path))
     });
     devices

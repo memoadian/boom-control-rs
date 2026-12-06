@@ -62,6 +62,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "bocina-client"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "bocina-core",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "bocina-core"
 version = "0.1.0"
 dependencies = [
@@ -76,6 +86,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "bluer",
+ "bocina-client",
  "bocina-core",
  "chrono",
  "futures-util",

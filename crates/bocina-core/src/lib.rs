@@ -9,7 +9,7 @@ pub mod state;
 use chrono::NaiveDateTime;
 use serde::{Deserialize, Deserializer, Serialize};
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 #[serde(tag = "command", rename_all = "snake_case")]
 pub enum Command {
     Ping,
@@ -45,7 +45,7 @@ pub enum Command {
     Shutdown,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize)]
+#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum MuteAction {
     On,

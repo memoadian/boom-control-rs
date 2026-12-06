@@ -3,9 +3,9 @@
 Repositorio independiente para migrar a Rust el backend de la bocina BOOM 4 sin
 modificar la instalación Python que está funcionando.
 
-**Estado:** daemon Rust con simulación y adaptadores Linux para la prueba piloto.
-El servicio instalado sigue en Python. Los adaptadores Rust aún no se han
-probado físicamente con la bocina.
+**Estado:** daemon Rust con adaptadores Linux y clientes COSMIC, GTK y terminal
+conectados por IPC. El piloto con la BOOM 4 se completó; el servicio instalado
+sigue en Python.
 
 ## Separación del proyecto original
 
@@ -28,8 +28,12 @@ unitarias sin hardware.
 ├── Cargo.toml
 ├── README.md
 ├── crates/
+│   ├── bocina-client/     # Cliente Rust del socket, usado por COSMIC
 │   ├── bocina-core/       # Protocolo, batería, estado y reglas de energía
 │   └── bocina-daemon/     # Servidor Unix, simulador y adaptadores Linux
+├── clients/
+│   ├── cosmic/           # Applet COSMIC, se compila aparte del daemon
+│   └── desktop/          # Ventana GTK y CLI, sin acceso directo al hardware
 ├── fixtures/
 │   ├── ipc/              # Ejemplos sintéticos del protocolo
 │   └── logic/            # Casos de comparación con Python
@@ -58,21 +62,36 @@ El proceso imprime la ruta de un socket privado nuevo. Los datos son ficticios
 y viven en memoria. El directorio temporal se elimina al salir con `Ctrl+C`,
 `SIGTERM` o el comando `shutdown`.
 
-Para consultar el estado, pasa esa ruta al siguiente ejemplo desde otra terminal:
+Para consultar el estado, pasa la ruta impresa al cliente desde otra terminal:
 
 ```sh
-python3 - /ruta/impresa/control.sock <<'PY'
-import socket
-import sys
-
-with socket.socket(socket.AF_UNIX) as client:
-    client.settimeout(5)
-    client.connect(sys.argv[1])
-    client.sendall(b'{"command":"status"}\n')
-    with client.makefile("r", encoding="utf-8") as response:
-        print(response.readline(), end="")
-PY
+clients/desktop/boom-control --socket /ruta/impresa/control.sock --cli
+clients/desktop/boom-control --socket /ruta/impresa/control.sock --api volume 40
+clients/desktop/boom-control --socket /ruta/impresa/control.sock
 ```
+
+El último comando abre la ventana GTK. Requiere GTK 4, Libadwaita, PyGObject
+y su integración con Cairo (`python3-gi-cairo` en Pop!_OS). La CLI usa solo la
+biblioteca estándar de Python. `--json`, `--watch N` y los comandos `status`,
+`refresh`, `history`, `volume`, `mute`, `power` y `ping` usan el mismo socket.
+
+## Applet COSMIC
+
+```sh
+cargo build --manifest-path clients/cosmic/Cargo.toml --locked
+```
+
+El applet toma el socket de `BOOM_CONTROL_SOCKET`. Su botón **Panel completo**
+ejecuta el lanzador GTK `boom-control`, o el indicado en `BOOM_CONTROL_GTK`, con
+la misma ruta de socket. El applet está preparado para cargarlo desde un panel
+COSMIC; compilarlo no lo instala ni cambia la configuración del panel.
+
+Sin ruta explícita, los clientes buscan
+`$XDG_RUNTIME_DIR/boom-control-rs/control.sock`, reservado para la instalación
+Rust. Tanto el simulador como el piloto imprimen una ruta temporal que debe
+indicarse con `--socket` o `BOOM_CONTROL_SOCKET`. Si no hay daemon disponible,
+los clientes muestran el error sin consultar Bluetooth, PipeWire ni el estado en
+disco por su cuenta.
 
 El [contrato IPC](fixtures/ipc/README.md) explica qué se puede probar. Para
 verificar el workspace:
@@ -81,6 +100,8 @@ verificar el workspace:
 cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
+cargo clippy --manifest-path clients/cosmic/Cargo.toml --locked -- -D warnings
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s clients/desktop/tests
 ```
 
 ## Comprobación de la lógica migrada
@@ -119,15 +140,17 @@ estimar la carga.
 
 El modo `--hardware DIRECCIÓN_BLUETOOTH` está reservado para una prueba piloto
 coordinada. Usa un socket temporal privado y se niega a abrir el hardware si el
-servicio Python conserva el bloqueo `daemon.lock`. Antes de una prueba física
-también hay que evitar los accesos directos de los clientes antiguos: su
-integración con el daemon Rust corresponde a la etapa 5. No hay unidad de
-systemd nueva. La ruta habitual para desarrollo sigue siendo `--simulate`.
+servicio Python conserva el bloqueo `daemon.lock`. Para la prueba física se
+usarán los clientes de `clients/`, evitando que los clientes instalados de
+Python intervengan mientras su servicio esté pausado. No hay unidad de systemd
+nueva. La ruta habitual para desarrollo sigue siendo `--simulate`.
 
-Las pruebas comprueban CPC sobre un transporte en memoria, la selección del
-dispositivo y de los monitores, la cancelación de operaciones, el bloqueo
-exclusivo y el estado temporal. Las pruebas con la bocina y la sesión reales
-quedan pendientes de coordinación.
+Además de las pruebas aisladas, el piloto físico confirmó encendido por el
+adaptador emparejado, lectura por CPC, volumen, mute y apagado. También confirmó
+el apagado por silencio con una compilación temporal configurada a 12 segundos;
+el código normal conserva los 900 segundos. Se comprobó que `logind` concedió
+ambos inhibidores. El cierre de sesión, la suspensión y el apagado real de la PC
+se verificarán durante la puesta en servicio.
 
 ## Verificación de la referencia
 
@@ -158,8 +181,8 @@ cerrar sesión/suspender/apagar, y el apagado tras 900 segundos sin sonido real.
 Los fallos de lectura no cuentan como silencio; no se usa el micrófono ni se
 guardan grabaciones.
 
-El applet COSMIC permanece separado del daemon. La ventana GTK puede seguir en
-Python durante la primera etapa.
+El applet COSMIC permanece separado del daemon. La ventana GTK y la CLI siguen
+en Python.
 
 ## Publicación
 

@@ -15,3 +15,6 @@ serde_json.workspace = true
 tempfile = "3"
 tokio = { version = "1", features = ["io-util", "macros", "net", "process", "rt", "signal", "sync", "time"] }
 zbus = { version = "6", default-features = false, features = ["proxy", "tokio"] }
+
+[dev-dependencies]
+bocina-client = { path = "../bocina-client" }
