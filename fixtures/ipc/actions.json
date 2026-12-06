@@ -1,0 +1,34 @@
+[
+  {
+    "request": {"command": "volume", "percent": "40"},
+    "response": {"ok": true, "audio": {"sink": "bluez_output.02_00_00_00_00_01.1", "volume": 40, "muted": false}}
+  },
+  {
+    "request": {"command": "volume", "percent": 120, "address": "02:00:00:00:00:01"},
+    "response": {"ok": true, "audio": {"sink": "bluez_output.02_00_00_00_00_01.1", "volume": 100, "muted": false}}
+  },
+  {
+    "request": {"command": "mute", "value": "toggle"},
+    "response": {"ok": true, "audio": {"sink": "bluez_output.02_00_00_00_00_01.1", "volume": 100, "muted": true}}
+  },
+  {
+    "request": {"command": "power", "action": "off"},
+    "response": {"ok": true, "action": "off"}
+  },
+  {
+    "request": {"command": "ensure_on", "reason": "session-start"},
+    "response": {"ok": true}
+  },
+  {
+    "request": {"command": "ensure_off", "reason": "session-stop"},
+    "response": {"ok": true}
+  },
+  {
+    "request": {"command": "power", "action": "on"},
+    "response": {"ok": true, "action": "on"}
+  },
+  {
+    "request": {"command": "open-window"},
+    "response": {"ok": true}
+  }
+]

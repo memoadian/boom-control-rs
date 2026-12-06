@@ -1,0 +1,32 @@
+{
+  "ok": true,
+  "device": "BOOM 4 (simulada)",
+  "address": "02:00:00:00:00:01",
+  "percentage": 64,
+  "read_at": "2026-01-01T12:00:00",
+  "source": "simulator",
+  "audio": {
+    "sink": "bluez_output.02_00_00_00_00_01.1",
+    "volume": 25,
+    "muted": false
+  },
+  "powered_on": true,
+  "charging": {
+    "battery_level": 64,
+    "user_soc": 60,
+    "code": 0,
+    "state": "not_charging",
+    "label": "No está cargando",
+    "is_charging": false
+  },
+  "minutes_to_full": null,
+  "history": [
+    {
+      "timestamp": "2026-01-01T12:00:00",
+      "percentage": 64,
+      "address": "02:00:00:00:00:01",
+      "name": "BOOM 4 (simulada)",
+      "charging_code": 0
+    }
+  ]
+}

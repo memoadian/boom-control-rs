@@ -3,8 +3,8 @@
 Repositorio independiente para migrar a Rust el backend de la bocina BOOM 4 sin
 modificar la instalación Python que está funcionando.
 
-**Estado:** base de referencia preparada. Todavía no hay un daemon Rust nuevo,
-ningún cambio de instalación ni un remoto Git configurado.
+**Estado:** primera versión del daemon Rust en modo simulación. El servicio
+instalado sigue en Python.
 
 ## Separación del proyecto original
 
@@ -19,12 +19,17 @@ podrían conectarse al socket de producción o modificar la instalación del usu
 No deben ejecutarse desde esta copia. Por ahora, solo se ejecutan sus pruebas
 unitarias sin hardware.
 
-## Estructura inicial
+## Estructura
 
 ```text
 .
 ├── AGENTS.md
+├── Cargo.toml
 ├── README.md
+├── crates/
+│   ├── bocina-core/       # Tipos del protocolo, sin acceso al hardware
+│   └── bocina-daemon/     # Servidor Unix y simulación en memoria
+├── fixtures/ipc/         # Ejemplos sintéticos del protocolo
 └── reference/
     ├── README.md
     ├── SHA256SUMS
@@ -37,6 +42,43 @@ unitarias sin hardware.
 La referencia incluye el backend Python, sus 67 pruebas, la documentación, las
 plantillas de instalación y el applet COSMIC existente, que ya está en Rust.
 Se excluyeron cachés, dependencias descargadas, binarios y datos de ejecución.
+
+## Ejecutar el simulador
+
+Desde la raíz del repositorio, en Linux:
+
+```sh
+cargo run --locked -p bocina-daemon -- --simulate
+```
+
+El proceso imprime la ruta de un socket privado nuevo. Los datos son ficticios
+y viven en memoria. El directorio temporal se elimina al salir con `Ctrl+C`,
+`SIGTERM` o el comando `shutdown`.
+
+Para consultar el estado, pasa esa ruta al siguiente ejemplo desde otra terminal:
+
+```sh
+python3 - /ruta/impresa/control.sock <<'PY'
+import socket
+import sys
+
+with socket.socket(socket.AF_UNIX) as client:
+    client.settimeout(5)
+    client.connect(sys.argv[1])
+    client.sendall(b'{"command":"status"}\n')
+    with client.makefile("r", encoding="utf-8") as response:
+        print(response.readline(), end="")
+PY
+```
+
+El [contrato IPC](fixtures/ipc/README.md) explica qué se puede probar. Para
+verificar el workspace:
+
+```sh
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+```
 
 ## Verificación de la referencia
 
@@ -72,9 +114,10 @@ Python durante la primera etapa.
 
 ## Publicación
 
-El repositorio se prepara localmente en la rama `main`. Añadir un remoto y hacer
-push queda pendiente de elegir el destino y su visibilidad. No se han copiado
-historiales personales, configuración Bluetooth de ejecución ni credenciales.
+La base de referencia está publicada en
+[`memoadian/boom-control-rs`](https://github.com/memoadian/boom-control-rs).
+No se han copiado historiales personales, configuración Bluetooth de ejecución
+ni credenciales.
 
 Antes de publicar, revisar la licencia del conjunto. El applet original declara
 MPL-2.0 en su `Cargo.toml`; esta copia no modifica ni redefine su licencia.

@@ -1,0 +1,10 @@
+[package]
+name = "bocina-daemon"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+bocina-core = { path = "../bocina-core" }
+serde_json.workspace = true
+tempfile = "3"
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt", "signal", "sync", "time"] }
