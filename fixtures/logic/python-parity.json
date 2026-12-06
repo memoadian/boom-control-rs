@@ -1,0 +1,613 @@
+{
+  "cpc": {
+    "packets": [
+      {
+        "category": 0,
+        "operation": 0,
+        "sequence": 1,
+        "payload": "0104",
+        "frame": "13a00500000101041d59"
+      },
+      {
+        "category": 5,
+        "operation": 2,
+        "sequence": 15,
+        "payload": "00",
+        "frame": "13a00400052f00bc5a"
+      },
+      {
+        "category": 0,
+        "operation": 0,
+        "sequence": 2,
+        "payload": "",
+        "frame": "13a003000002a6aa"
+      }
+    ],
+    "stream": [
+      {
+        "input": "ff0113a00500",
+        "frames": [],
+        "pending": "13a00500"
+      },
+      {
+        "input": "000101041d5913a00500000101041d58",
+        "frames": [
+          "13a00500000101041d59"
+        ],
+        "pending": "1d58"
+      },
+      {
+        "input": "13a0050000010104000013a00500000101041d59",
+        "frames": [
+          "13a00500000101040000",
+          "13a00500000101041d59"
+        ],
+        "pending": ""
+      }
+    ]
+  },
+  "charging": {
+    "decoded": [
+      {
+        "payload": "403c00",
+        "state": {
+          "battery_level": 64,
+          "user_soc": 60,
+          "code": 0,
+          "state": "not_charging",
+          "label": "No está cargando",
+          "is_charging": false
+        }
+      },
+      {
+        "payload": "403c01",
+        "state": {
+          "battery_level": 64,
+          "user_soc": 60,
+          "code": 1,
+          "state": "slow_charging",
+          "label": "Cargando lentamente",
+          "is_charging": true
+        }
+      },
+      {
+        "payload": "403c02",
+        "state": {
+          "battery_level": 64,
+          "user_soc": 60,
+          "code": 2,
+          "state": "fast_charging",
+          "label": "Cargando rápidamente",
+          "is_charging": true
+        }
+      },
+      {
+        "payload": "403c03",
+        "state": {
+          "battery_level": 64,
+          "user_soc": 60,
+          "code": 3,
+          "state": "fully_charged",
+          "label": "Carga completa",
+          "is_charging": false
+        }
+      },
+      {
+        "payload": "403c04",
+        "state": {
+          "battery_level": 64,
+          "user_soc": 60,
+          "code": 4,
+          "state": "charging_error",
+          "label": "Error de carga",
+          "is_charging": false
+        }
+      },
+      {
+        "payload": "403c07",
+        "state": {
+          "battery_level": 64,
+          "user_soc": 60,
+          "code": 7,
+          "state": "unknown",
+          "label": "Estado de carga desconocido",
+          "is_charging": false
+        }
+      }
+    ],
+    "now": "2026-01-31T12:00:00",
+    "estimates": [
+      {
+        "samples": [
+          {
+            "timestamp": "2026-01-31T11:00:00",
+            "percentage": 40,
+            "address": "02:00:00:00:00:01",
+            "name": "BOOM 4 (simulada)",
+            "charging_code": 2
+          },
+          {
+            "timestamp": "2026-01-31T11:30:00",
+            "percentage": 50,
+            "address": "02:00:00:00:00:01",
+            "name": "BOOM 4 (simulada)",
+            "charging_code": 2
+          }
+        ],
+        "percentage": 60,
+        "code": 2,
+        "minutes": 120
+      },
+      {
+        "samples": [
+          {
+            "timestamp": "2026-01-31T11:44:00",
+            "percentage": 49,
+            "address": "02:00:00:00:00:01",
+            "name": "BOOM 4 (simulada)",
+            "charging_code": 1
+          }
+        ],
+        "percentage": 51,
+        "code": 1,
+        "minutes": 392
+      },
+      {
+        "samples": [
+          {
+            "timestamp": "2026-01-31T11:45:00",
+            "percentage": 49,
+            "address": "02:00:00:00:00:01",
+            "name": "BOOM 4 (simulada)",
+            "charging_code": 1
+          }
+        ],
+        "percentage": 70,
+        "code": 1,
+        "minutes": 21
+      },
+      {
+        "samples": [
+          {
+            "timestamp": "2026-01-31T11:45:00",
+            "percentage": 65,
+            "address": "02:00:00:00:00:01",
+            "name": "BOOM 4 (simulada)",
+            "charging_code": 1
+          }
+        ],
+        "percentage": 95,
+        "code": 1,
+        "minutes": 2
+      },
+      {
+        "samples": [
+          {
+            "timestamp": "2026-01-31T11:46:00",
+            "percentage": 49,
+            "address": "02:00:00:00:00:01",
+            "name": "BOOM 4 (simulada)",
+            "charging_code": 1
+          }
+        ],
+        "percentage": 70,
+        "code": 1,
+        "minutes": null
+      },
+      {
+        "samples": [
+          {
+            "timestamp": "2026-01-31T05:59:00",
+            "percentage": 40,
+            "address": "02:00:00:00:00:01",
+            "name": "BOOM 4 (simulada)",
+            "charging_code": 2
+          },
+          {
+            "timestamp": "2026-01-31T11:00:00",
+            "percentage": 80,
+            "address": "02:00:00:00:00:01",
+            "name": "BOOM 4 (simulada)",
+            "charging_code": 0
+          }
+        ],
+        "percentage": 61,
+        "code": 1,
+        "minutes": null
+      },
+      {
+        "samples": [
+          {
+            "timestamp": "2026-01-31T06:00:00",
+            "percentage": 24,
+            "address": "02:00:00:00:00:01",
+            "name": "BOOM 4 (simulada)",
+            "charging_code": 1
+          }
+        ],
+        "percentage": 25,
+        "code": 1,
+        "minutes": 1440
+      },
+      {
+        "samples": [
+          {
+            "timestamp": "2026-01-31T11:00:00",
+            "percentage": 61,
+            "address": "02:00:00:00:00:01",
+            "name": "BOOM 4 (simulada)",
+            "charging_code": 2
+          }
+        ],
+        "percentage": 60,
+        "code": 2,
+        "minutes": null
+      },
+      {
+        "samples": [],
+        "percentage": 100,
+        "code": 3,
+        "minutes": 0
+      },
+      {
+        "samples": [],
+        "percentage": 60,
+        "code": 0,
+        "minutes": null
+      }
+    ]
+  },
+  "state": {
+    "now": "2026-01-31T12:00:00",
+    "address": "02:00:00:00:00:01",
+    "changes": [
+      {
+        "point": {
+          "timestamp": "2026-01-31T11:48:00",
+          "percentage": 29,
+          "address": "02:00:00:00:00:01",
+          "name": "BOOM 4 (simulada)",
+          "charging_code": null
+        },
+        "saved": true,
+        "notifications": []
+      },
+      {
+        "point": {
+          "timestamp": "2026-01-31T11:49:00",
+          "percentage": 29,
+          "address": "02:00:00:00:00:01",
+          "name": "BOOM 4 (simulada)",
+          "charging_code": 2
+        },
+        "saved": false,
+        "notifications": []
+      },
+      {
+        "point": {
+          "timestamp": "2026-01-31T11:50:00",
+          "percentage": 14,
+          "address": "02:00:00:00:00:01",
+          "name": "BOOM 4 (simulada)",
+          "charging_code": 2
+        },
+        "saved": true,
+        "notifications": [
+          [
+            15,
+            "Batería baja",
+            "BOOM 4 (simulada) tiene 14% de batería. Conviene cargarla."
+          ]
+        ]
+      },
+      {
+        "point": {
+          "timestamp": "2026-01-31T11:51:00",
+          "percentage": 4,
+          "address": "02:00:00:00:00:01",
+          "name": "BOOM 4 (simulada)",
+          "charging_code": 2
+        },
+        "saved": true,
+        "notifications": [
+          [
+            5,
+            "Batería crítica",
+            "BOOM 4 (simulada) tiene 4% de batería. Conéctala ahora."
+          ]
+        ]
+      },
+      {
+        "point": {
+          "timestamp": "2026-01-31T11:52:00",
+          "percentage": 29,
+          "address": "02:00:00:00:00:02",
+          "name": "BOOM 4 (simulada)",
+          "charging_code": 0
+        },
+        "saved": true,
+        "notifications": [
+          [
+            30,
+            "Batería baja",
+            "BOOM 4 (simulada) tiene 29% de batería. Conviene cargarla."
+          ]
+        ]
+      },
+      {
+        "point": {
+          "timestamp": "2026-01-31T11:53:00",
+          "percentage": 14,
+          "address": "02:00:00:00:00:02",
+          "name": "BOOM 4 (simulada)",
+          "charging_code": null
+        },
+        "saved": true,
+        "notifications": [
+          [
+            15,
+            "Batería baja",
+            "BOOM 4 (simulada) tiene 14% de batería. Conviene cargarla."
+          ]
+        ]
+      },
+      {
+        "point": {
+          "timestamp": "2026-01-31T11:54:00",
+          "percentage": 36,
+          "address": "02:00:00:00:00:01",
+          "name": "BOOM 4 (simulada)",
+          "charging_code": null
+        },
+        "saved": true,
+        "notifications": []
+      },
+      {
+        "point": {
+          "timestamp": "2026-01-31T11:55:00",
+          "percentage": 29,
+          "address": "02:00:00:00:00:01",
+          "name": "BOOM 4 (simulada)",
+          "charging_code": null
+        },
+        "saved": true,
+        "notifications": [
+          [
+            30,
+            "Batería baja",
+            "BOOM 4 (simulada) tiene 29% de batería. Conviene cargarla."
+          ]
+        ]
+      },
+      {
+        "point": {
+          "timestamp": "2026-01-31T12:00:00",
+          "percentage": 29,
+          "address": "02:00:00:00:00:01",
+          "name": "BOOM 4 (simulada)",
+          "charging_code": null
+        },
+        "saved": true,
+        "notifications": []
+      }
+    ],
+    "history": [
+      {
+        "timestamp": "2026-01-15T12:00:00",
+        "percentage": 69,
+        "address": "02:00:00:00:00:01",
+        "name": "BOOM 4 (simulada)",
+        "charging_code": null
+      },
+      {
+        "timestamp": "2026-01-31T11:47:00",
+        "percentage": 31,
+        "address": "02:00:00:00:00:01",
+        "name": "BOOM 4 (simulada)",
+        "charging_code": null
+      },
+      {
+        "timestamp": "2026-01-31T11:48:00",
+        "percentage": 29,
+        "address": "02:00:00:00:00:01",
+        "name": "BOOM 4 (simulada)",
+        "charging_code": null
+      },
+      {
+        "timestamp": "2026-01-31T11:50:00",
+        "percentage": 14,
+        "address": "02:00:00:00:00:01",
+        "name": "BOOM 4 (simulada)",
+        "charging_code": 2
+      },
+      {
+        "timestamp": "2026-01-31T11:51:00",
+        "percentage": 4,
+        "address": "02:00:00:00:00:01",
+        "name": "BOOM 4 (simulada)",
+        "charging_code": 2
+      },
+      {
+        "timestamp": "2026-01-31T11:52:00",
+        "percentage": 29,
+        "address": "02:00:00:00:00:02",
+        "name": "BOOM 4 (simulada)",
+        "charging_code": 0
+      },
+      {
+        "timestamp": "2026-01-31T11:53:00",
+        "percentage": 14,
+        "address": "02:00:00:00:00:02",
+        "name": "BOOM 4 (simulada)",
+        "charging_code": null
+      },
+      {
+        "timestamp": "2026-01-31T11:54:00",
+        "percentage": 36,
+        "address": "02:00:00:00:00:01",
+        "name": "BOOM 4 (simulada)",
+        "charging_code": null
+      },
+      {
+        "timestamp": "2026-01-31T11:55:00",
+        "percentage": 29,
+        "address": "02:00:00:00:00:01",
+        "name": "BOOM 4 (simulada)",
+        "charging_code": null
+      },
+      {
+        "timestamp": "2026-01-31T12:00:00",
+        "percentage": 29,
+        "address": "02:00:00:00:00:01",
+        "name": "BOOM 4 (simulada)",
+        "charging_code": null
+      }
+    ],
+    "recent": [
+      {
+        "timestamp": "2026-01-31T11:47:00",
+        "percentage": 31,
+        "address": "02:00:00:00:00:01",
+        "name": "BOOM 4 (simulada)",
+        "charging_code": null
+      },
+      {
+        "timestamp": "2026-01-31T11:48:00",
+        "percentage": 29,
+        "address": "02:00:00:00:00:01",
+        "name": "BOOM 4 (simulada)",
+        "charging_code": null
+      },
+      {
+        "timestamp": "2026-01-31T11:50:00",
+        "percentage": 14,
+        "address": "02:00:00:00:00:01",
+        "name": "BOOM 4 (simulada)",
+        "charging_code": 2
+      },
+      {
+        "timestamp": "2026-01-31T11:51:00",
+        "percentage": 4,
+        "address": "02:00:00:00:00:01",
+        "name": "BOOM 4 (simulada)",
+        "charging_code": 2
+      },
+      {
+        "timestamp": "2026-01-31T11:54:00",
+        "percentage": 36,
+        "address": "02:00:00:00:00:01",
+        "name": "BOOM 4 (simulada)",
+        "charging_code": null
+      },
+      {
+        "timestamp": "2026-01-31T11:55:00",
+        "percentage": 29,
+        "address": "02:00:00:00:00:01",
+        "name": "BOOM 4 (simulada)",
+        "charging_code": null
+      },
+      {
+        "timestamp": "2026-01-31T12:00:00",
+        "percentage": 29,
+        "address": "02:00:00:00:00:01",
+        "name": "BOOM 4 (simulada)",
+        "charging_code": null
+      }
+    ],
+    "alerts": {
+      "02:00:00:00:00:01": {
+        "last_percentage": 29,
+        "notified_levels": [
+          30
+        ],
+        "updated_at": "2026-01-31T12:00:00"
+      },
+      "02:00:00:00:00:02": {
+        "last_percentage": 14,
+        "notified_levels": [
+          15,
+          30
+        ],
+        "updated_at": "2026-01-31T11:53:00"
+      }
+    }
+  },
+  "audio": {
+    "pcm": "000080be0000803e0000c07f0000807f",
+    "peak": 0.25,
+    "observations": [
+      {
+        "seconds": 0,
+        "sound": false,
+        "connected": true,
+        "request_shutdown": false
+      },
+      {
+        "seconds": 899.75,
+        "sound": false,
+        "connected": true,
+        "request_shutdown": false
+      },
+      {
+        "seconds": 900,
+        "sound": false,
+        "connected": true,
+        "request_shutdown": true
+      },
+      {
+        "seconds": 959.75,
+        "sound": false,
+        "connected": true,
+        "request_shutdown": false
+      },
+      {
+        "seconds": 960,
+        "sound": false,
+        "connected": true,
+        "request_shutdown": true
+      },
+      {
+        "seconds": 961,
+        "sound": true,
+        "connected": true,
+        "request_shutdown": false
+      },
+      {
+        "seconds": 1860.75,
+        "sound": false,
+        "connected": true,
+        "request_shutdown": false
+      },
+      {
+        "seconds": 1861,
+        "sound": null,
+        "connected": true,
+        "request_shutdown": false
+      },
+      {
+        "seconds": 1862,
+        "sound": false,
+        "connected": false,
+        "request_shutdown": false
+      },
+      {
+        "seconds": 1862,
+        "sound": false,
+        "connected": true,
+        "request_shutdown": false
+      },
+      {
+        "seconds": 2761.75,
+        "sound": false,
+        "connected": true,
+        "request_shutdown": false
+      },
+      {
+        "seconds": 2762,
+        "sound": false,
+        "connected": true,
+        "request_shutdown": true
+      }
+    ]
+  }
+}

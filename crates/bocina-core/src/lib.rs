@@ -1,5 +1,12 @@
-//! Wire types shared by the daemon and future clients, with no hardware dependencies.
+//! Protocol and speaker logic shared by the daemon and clients, without hardware I/O.
 
+pub mod audio;
+pub mod battery;
+pub mod cpc;
+pub mod power;
+pub mod state;
+
+use chrono::NaiveDateTime;
 use serde::{Deserialize, Deserializer, Serialize};
 
 #[derive(Debug, Deserialize)]
@@ -46,7 +53,7 @@ pub enum MuteAction {
     Toggle,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum PowerAction {
     On,
@@ -87,7 +94,7 @@ pub struct ChargingState {
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct HistoryPoint {
-    pub timestamp: String,
+    pub timestamp: NaiveDateTime,
     pub percentage: u8,
     pub address: String,
     pub name: String,

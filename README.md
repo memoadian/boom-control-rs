@@ -3,8 +3,8 @@
 Repositorio independiente para migrar a Rust el backend de la bocina BOOM 4 sin
 modificar la instalación Python que está funcionando.
 
-**Estado:** primera versión del daemon Rust en modo simulación. El servicio
-instalado sigue en Python.
+**Estado:** lógica principal portada a Rust y comprobada contra Python. El daemon
+Rust sigue en modo simulación; el servicio instalado sigue en Python.
 
 ## Separación del proyecto original
 
@@ -27,9 +27,11 @@ unitarias sin hardware.
 ├── Cargo.toml
 ├── README.md
 ├── crates/
-│   ├── bocina-core/       # Tipos del protocolo, sin acceso al hardware
+│   ├── bocina-core/       # Protocolo, batería, estado y reglas de energía
 │   └── bocina-daemon/     # Servidor Unix y simulación en memoria
-├── fixtures/ipc/         # Ejemplos sintéticos del protocolo
+├── fixtures/
+│   ├── ipc/              # Ejemplos sintéticos del protocolo
+│   └── logic/            # Casos de comparación con Python
 └── reference/
     ├── README.md
     ├── SHA256SUMS
@@ -79,6 +81,28 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 ```
+
+## Comprobación de la lógica migrada
+
+Las pruebas Rust comparan tramas CPC, resultados de carga, alertas, historial
+JSONL y el temporizador con resultados generados por el código Python de
+referencia. Se usan dispositivos y relojes ficticios; no se abre el Bluetooth,
+el audio ni el estado de producción. Para verificar que los ejemplos corresponden
+a la referencia, desde la raíz:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 fixtures/logic/generate.py | diff -u fixtures/logic/python-parity.json -
+```
+
+La lógica conserva el formato del historial y las alertas. El lector omite
+líneas de historial dañadas y admite muestras antiguas sin `charging_code`.
+Rust descarta porcentajes CPC superiores a 100 y no usa muestras futuras para
+estimar la carga.
+
+El límite de tres segundos para apagar, la prioridad sobre lecturas de batería
+y el temporizador de 900 segundos se prueban con un reloj suministrado por el
+test. La cancelación efectiva de I/O, los inhibidores de `logind` y las muestras
+de audio reales se conectarán en la etapa 4.
 
 ## Verificación de la referencia
 
