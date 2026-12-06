@@ -3,8 +3,9 @@
 Repositorio independiente para migrar a Rust el backend de la bocina BOOM 4 sin
 modificar la instalación Python que está funcionando.
 
-**Estado:** lógica principal portada a Rust y comprobada contra Python. El daemon
-Rust sigue en modo simulación; el servicio instalado sigue en Python.
+**Estado:** daemon Rust con simulación y adaptadores Linux para la prueba piloto.
+El servicio instalado sigue en Python. Los adaptadores Rust aún no se han
+probado físicamente con la bocina.
 
 ## Separación del proyecto original
 
@@ -28,7 +29,7 @@ unitarias sin hardware.
 ├── README.md
 ├── crates/
 │   ├── bocina-core/       # Protocolo, batería, estado y reglas de energía
-│   └── bocina-daemon/     # Servidor Unix y simulación en memoria
+│   └── bocina-daemon/     # Servidor Unix, simulador y adaptadores Linux
 ├── fixtures/
 │   ├── ipc/              # Ejemplos sintéticos del protocolo
 │   └── logic/            # Casos de comparación con Python
@@ -99,10 +100,34 @@ líneas de historial dañadas y admite muestras antiguas sin `charging_code`.
 Rust descarta porcentajes CPC superiores a 100 y no usa muestras futuras para
 estimar la carga.
 
-El límite de tres segundos para apagar, la prioridad sobre lecturas de batería
-y el temporizador de 900 segundos se prueban con un reloj suministrado por el
-test. La cancelación efectiva de I/O, los inhibidores de `logind` y las muestras
-de audio reales se conectarán en la etapa 4.
+## Adaptadores Linux (etapa 4)
+
+- **Bluetooth:** BlueZ por D-Bus para detectar el adaptador y consultar batería
+  estándar; RFCOMM desde Rust para batería, carga y apagado CPC. Se conserva
+  `sdptool` para descubrir el canal y `gatttool` para el encendido BLE de la BOOM 4
+  y el respaldo GATT.
+- **Audio:** `pactl` para seleccionar la salida, controlar volumen y silencio;
+  `parec` para medir PCM de los monitores explícitos de salida. El daemon ignora
+  monitores inválidos y deshabilita la reconexión o selección de otro destino.
+  Un fallo de lectura no equivale a silencio. No se guardan muestras.
+- **Sesión:** `logind` por D-Bus para inicio, desbloqueo, suspensión, reanudación,
+  cierre de sesión y apagado. El apagado cancela lecturas y encendidos pendientes,
+  usa un límite total de tres segundos y libera los inhibidores al terminar.
+- **Datos:** historial y alertas compatibles con Python en
+  `${XDG_STATE_HOME:-$HOME/.local/state}/boom-control-rs`. Esta etapa no importa ni
+  modifica el historial instalado.
+
+El modo `--hardware DIRECCIÓN_BLUETOOTH` está reservado para una prueba piloto
+coordinada. Usa un socket temporal privado y se niega a abrir el hardware si el
+servicio Python conserva el bloqueo `daemon.lock`. Antes de una prueba física
+también hay que evitar los accesos directos de los clientes antiguos: su
+integración con el daemon Rust corresponde a la etapa 5. No hay unidad de
+systemd nueva. La ruta habitual para desarrollo sigue siendo `--simulate`.
+
+Las pruebas comprueban CPC sobre un transporte en memoria, la selección del
+dispositivo y de los monitores, la cancelación de operaciones, el bloqueo
+exclusivo y el estado temporal. Las pruebas con la bocina y la sesión reales
+quedan pendientes de coordinación.
 
 ## Verificación de la referencia
 

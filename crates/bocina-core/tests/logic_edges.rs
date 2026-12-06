@@ -195,6 +195,26 @@ fn session_power_deduplicates_by_reason_and_stops_once() {
 }
 
 #[test]
+fn rapid_shutdown_cancellation_does_not_discard_the_next_shutdown() {
+    let start = Instant::now();
+    let mut power = SessionPower::default();
+    assert!(power.request(SessionEvent::ShuttingDown, start).is_some());
+    assert!(
+        power
+            .request(
+                SessionEvent::ShutdownCancelled,
+                start + Duration::from_secs(1)
+            )
+            .is_some()
+    );
+    assert!(
+        power
+            .request(SessionEvent::ShuttingDown, start + Duration::from_secs(2))
+            .is_some()
+    );
+}
+
+#[test]
 fn power_invalidates_reads_and_shares_one_three_second_budget() {
     let mut priority = PowerPriority::default();
     let stale_read = priority.begin_read().unwrap();

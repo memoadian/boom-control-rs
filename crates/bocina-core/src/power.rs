@@ -64,6 +64,18 @@ impl SessionPower {
             return None;
         }
         self.last_request.insert(event, now);
+        // A reversal ends the previous transition. The next real transition
+        // must not be mistaken for a duplicate, even inside the window.
+        let previous = match event {
+            SessionEvent::Resumed => Some(SessionEvent::Suspending),
+            SessionEvent::Suspending => Some(SessionEvent::Resumed),
+            SessionEvent::ShutdownCancelled => Some(SessionEvent::ShuttingDown),
+            SessionEvent::ShuttingDown => Some(SessionEvent::ShutdownCancelled),
+            _ => None,
+        };
+        if let Some(previous) = previous {
+            self.last_request.remove(&previous);
+        }
         self.stopping = event == SessionEvent::Stopping;
         Some(PowerRequest {
             action,

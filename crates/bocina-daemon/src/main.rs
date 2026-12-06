@@ -1,3 +1,4 @@
+mod linux;
 mod simulation;
 
 use std::future::Future;
@@ -6,37 +7,80 @@ use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
 use std::sync::Arc;
 use std::time::Duration;
 
+use anyhow::{Context, Result, bail};
 use bocina_core::Command;
+use serde_json::Value;
 use simulation::{Simulation, error_reply};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{UnixListener, UnixStream};
 use tokio::signal::unix::{SignalKind, signal};
-use tokio::sync::{Mutex, Notify};
+use tokio::sync::Notify;
 use tokio::task::JoinSet;
 use tokio::time::timeout;
 
-const USAGE: &str = "Uso: bocina-daemon --simulate";
+const USAGE: &str = "Uso: bocina-daemon --simulate | --hardware AA:BB:CC:DD:EE:FF";
 const MAX_REQUEST_BYTES: u64 = 16 * 1024;
 const MAX_CONNECTIONS: usize = 16;
 const IO_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[tokio::main(flavor = "current_thread")]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let arguments: Vec<_> = std::env::args_os().skip(1).collect();
-    if arguments.len() != 1 || arguments[0] != "--simulate" {
-        if arguments.len() == 1 && (arguments[0] == "--help" || arguments[0] == "-h") {
+async fn main() -> Result<()> {
+    let mut arguments = std::env::args_os().skip(1);
+    let mode = arguments.next();
+    match (
+        mode.as_deref().and_then(|mode| mode.to_str()),
+        arguments.next(),
+        arguments.next(),
+    ) {
+        (Some("--help" | "-h"), None, None) => {
             println!("{USAGE}");
-            return Ok(());
+            Ok(())
         }
-        return Err(io::Error::new(io::ErrorKind::InvalidInput, USAGE).into());
+        (Some("--simulate"), None, None) => run_simulation().await,
+        (Some("--hardware"), Some(address), None) => {
+            let address = address
+                .to_str()
+                .context("Dirección Bluetooth inválida.")?
+                .parse()?;
+            linux::run(address).await
+        }
+        _ => bail!("{USAGE}"),
     }
+}
 
+async fn run_simulation() -> Result<()> {
+    use tokio::sync::Mutex;
     let simulation = Simulation::new()?;
+    let simulation = Arc::new(Mutex::new(simulation));
     let mut interrupt = signal(SignalKind::interrupt())?;
     let mut terminate = signal(SignalKind::terminate())?;
+    let (runtime, listener) = temporary_listener("boom-sim-")?;
+    println!(
+        "{}",
+        runtime.path().join("bocina-bateria/control.sock").display()
+    );
+
+    serve(
+        listener,
+        move |command| {
+            let simulation = simulation.clone();
+            async move { simulation.lock().await.dispatch(command) }
+        },
+        async {
+            tokio::select! {
+                _ = interrupt.recv() => {},
+                _ = terminate.recv() => {},
+            }
+        },
+    )
+    .await?;
+    Ok(())
+}
+
+fn temporary_listener(prefix: &str) -> io::Result<(tempfile::TempDir, UnixListener)> {
     // Never resolve a production socket from XDG_RUNTIME_DIR or a CLI argument.
     let runtime = tempfile::Builder::new()
-        .prefix("boom-sim-")
+        .prefix(prefix)
         .permissions(std::fs::Permissions::from_mode(0o700))
         .tempdir()?;
     let directory = runtime.path().join("bocina-bateria");
@@ -44,24 +88,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let socket = directory.join("control.sock");
     let listener = UnixListener::bind(&socket)?;
     std::fs::set_permissions(&socket, std::fs::Permissions::from_mode(0o600))?;
-    println!("{}", socket.display());
-
-    serve(listener, simulation, async {
-        tokio::select! {
-            _ = interrupt.recv() => {},
-            _ = terminate.recv() => {},
-        }
-    })
-    .await?;
-    Ok(())
+    Ok((runtime, listener))
 }
 
-async fn serve(
+async fn serve<F>(
     listener: UnixListener,
-    simulation: Simulation,
+    dispatch: impl Fn(Command) -> F + Clone + Send + 'static,
     stop: impl Future<Output = ()>,
-) -> io::Result<()> {
-    let simulation = Arc::new(Mutex::new(simulation));
+) -> io::Result<()>
+where
+    F: Future<Output = Value> + Send + 'static,
+{
     let shutdown = Arc::new(Notify::new());
     let mut connections = JoinSet::new();
     tokio::pin!(stop);
@@ -79,17 +116,20 @@ async fn serve(
             }
             accepted = listener.accept(), if connections.len() < MAX_CONNECTIONS => {
                 let (stream, _) = accepted?;
-                connections.spawn(handle_connection(stream, simulation.clone(), shutdown.clone()));
+                connections.spawn(handle_connection(stream, dispatch.clone(), shutdown.clone()));
             }
         }
     }
 }
 
-async fn handle_connection(
+async fn handle_connection<F>(
     stream: UnixStream,
-    simulation: Arc<Mutex<Simulation>>,
+    dispatch: impl FnOnce(Command) -> F,
     shutdown: Arc<Notify>,
-) -> io::Result<()> {
+) -> io::Result<()>
+where
+    F: Future<Output = Value>,
+{
     let mut reader = BufReader::new(stream);
     let mut line = Vec::new();
     timeout(
@@ -110,7 +150,7 @@ async fn handle_connection(
         match serde_json::from_slice::<Command>(&line) {
             Ok(command) => {
                 should_shutdown = matches!(command, Command::Shutdown);
-                simulation.lock().await.dispatch(command)
+                dispatch(command).await
             }
             Err(error) => error_reply(&format!("Solicitud inválida: {error}")),
         }

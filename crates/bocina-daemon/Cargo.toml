@@ -4,7 +4,14 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+anyhow = "1"
+bluer = { version = "0.17", default-features = false, features = ["rfcomm"] }
 bocina-core = { path = "../bocina-core" }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+rustix = { version = "1", features = ["process"] }
+serde.workspace = true
 serde_json.workspace = true
 tempfile = "3"
-tokio = { version = "1", features = ["io-util", "macros", "net", "rt", "signal", "sync", "time"] }
+tokio = { version = "1", features = ["io-util", "macros", "net", "process", "rt", "signal", "sync", "time"] }
+zbus = { version = "6", default-features = false, features = ["proxy", "tokio"] }

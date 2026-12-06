@@ -82,7 +82,7 @@ pub fn crossed_alert_level(previous: Option<u8>, current: u8) -> Option<u8> {
         .find(|&level| current <= level && previous.is_none_or(|previous| previous > level))
 }
 
-#[derive(Default, Deserialize, Serialize)]
+#[derive(Clone, Default, Deserialize, Serialize)]
 struct DeviceAlerts {
     last_percentage: Option<u8>,
     #[serde(default)]
@@ -90,7 +90,7 @@ struct DeviceAlerts {
     updated_at: Option<NaiveDateTime>,
 }
 
-#[derive(Default, Deserialize, Serialize)]
+#[derive(Clone, Default, Deserialize, Serialize)]
 #[serde(transparent)]
 pub struct Alerts(BTreeMap<String, DeviceAlerts>);
 
