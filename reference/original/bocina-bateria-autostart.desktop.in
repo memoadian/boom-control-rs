@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Batería de bocina
+Comment=Indicador del nivel de batería de la bocina Bluetooth
+Exec=@SOURCE@/bateria-bocina --tray
+Icon=battery-good-symbolic
+Terminal=false
+StartupNotify=false
+X-GNOME-Autostart-enabled=true
+X-GNOME-Autostart-Delay=3
+

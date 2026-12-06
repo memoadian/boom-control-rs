@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Batería de bocina
+Comment=Consulta el porcentaje de batería de la bocina Bluetooth conectada
+Exec=@SOURCE@/bateria-bocina
+Icon=audio-speakers-symbolic
+Terminal=false
+Categories=Utility;
+Keywords=battery;bluetooth;speaker;bocina;batería;
+StartupNotify=true
+

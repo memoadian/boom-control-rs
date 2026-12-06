@@ -1,0 +1,42 @@
+# Rust build output and machine-local dependency caches.
+**/target/
+**/.cargo-home/
+
+# Keep Cargo.lock versioned for reproducible application builds.
+
+# Python bytecode and development environments.
+**/__pycache__/
+*.py[cod]
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/.venv/
+**/venv/
+.coverage
+htmlcov/
+
+# Local runtime data, captures, backups and logs are not source code.
+/.local/
+/state/
+/runtime/
+/logs/
+/tmp/
+/backups/
+*.sock
+*.pid
+*.log
+
+# Credentials and local environment settings.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Editor and OS files.
+.DS_Store
+.idea/
+*.swp
+*~

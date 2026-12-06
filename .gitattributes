@@ -1,0 +1,3 @@
+# Preserve the reference byte for byte, including inherited formatting.
+# Keep normal whitespace checks enabled for new migration code.
+reference/original/** -text -whitespace

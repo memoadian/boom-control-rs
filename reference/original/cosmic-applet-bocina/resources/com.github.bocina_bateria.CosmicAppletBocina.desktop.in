@@ -1,0 +1,17 @@
+[Desktop Entry]
+Name=Batería BOOM
+Comment=Batería, historial y controles de la bocina Bluetooth
+Type=Application
+Icon=battery-full-symbolic
+Exec=@BINARY@
+Terminal=false
+StartupNotify=false
+Categories=COSMIC
+Keywords=COSMIC;Batería;Bluetooth;Bocina;Audio;
+NoDisplay=true
+X-CosmicApplet=true
+X-CosmicShrinkable=true
+X-HostWaylandDisplay=true
+X-CosmicHoverPopup=Auto
+X-OverflowPriority=10
+

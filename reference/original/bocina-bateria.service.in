@@ -1,0 +1,16 @@
+[Unit]
+Description=Daemon central de Batería de bocina
+Wants=pipewire-pulse.service
+After=cosmic-session.target pipewire-pulse.service
+PartOf=cosmic-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 @SOURCE@/bocina_daemon.py
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+UMask=0077
+
+[Install]
+WantedBy=graphical-session.target
